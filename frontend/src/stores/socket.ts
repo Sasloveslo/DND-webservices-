@@ -25,8 +25,6 @@ export const useSocketStore = defineStore('socket', () => {
     socket.value.on('connect', () => {
       isConnected.value = true
       console.log('Socket connected!')
-      
-      // Присоединяемся к комнате
       socket.value?.emit('join_room', { room_id: roomIdParam })
     })
 
@@ -37,27 +35,16 @@ export const useSocketStore = defineStore('socket', () => {
 
     socket.value.on('init_state', (data) => {
       console.log('Initial state received:', data)
-      
-      if (data.pieces) {
-        gameStore.setPieces(data.pieces)
-      }
-      if (data.hp) {
-        // Преобразуем объект HP в массив игроков
-        const players = Object.entries(data.hp).map(([id, hp]) => ({
-          id,
-          name: `Player ${id}`,
-          hp: Number(hp)
-        }))
-        gameStore.setPlayers(players)
-      }
-      if (data.map) {
-        gameStore.setMapData(data.map)
+      if (data.map) gameStore.setMapData(data.map)
+      if (data.players) gameStore.setPlayers(data.players)
+      if (data.music) {
+        // Обновляем музыку
       }
     })
 
     socket.value.on('piece_moved', (data) => {
       console.log('Piece moved:', data)
-      gameStore.updatePiecePosition(data.piece_id, data.to_q, data.to_r)
+      gameStore.movePlayer(data.piece_id, data.to_q, data.to_r)
     })
 
     socket.value.on('hp_updated', (data) => {
@@ -74,7 +61,6 @@ export const useSocketStore = defineStore('socket', () => {
 
     socket.value.on('music_updated', (data) => {
       console.log('Music updated:', data.url)
-      // Здесь можно обновить аудиоплеер
     })
   }
 

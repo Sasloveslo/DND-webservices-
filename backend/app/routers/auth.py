@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 import jwt
 import uuid
@@ -16,19 +16,24 @@ class AuthResponse(BaseModel):
 
 @router.post("/auth", response_model=AuthResponse)
 async def auth(data: AuthData):
-    if data.code == "333":
+    code = data.code.strip()
+    
+    # Если код 333 — АДМИН (не комната!)
+    if code == "333":
+        role = "admin"
+        # Создаём админскую комнату для управления
         room_id = f"admin_{uuid.uuid4().hex[:8]}"
-        token = jwt.encode(
-            {"role": "admin", "room_id": room_id},
-            settings.SECRET_KEY,
-            algorithm=settings.ALGORITHM
-        )
-        return AuthResponse(token=token, role="admin", room_id=room_id)
     else:
-        room_id = f"game_{data.code}"
-        token = jwt.encode(
-            {"role": "player", "room_id": room_id},
-            settings.SECRET_KEY,
-            algorithm=settings.ALGORITHM
-        )
-        return AuthResponse(token=token, role="player", room_id=room_id)
+        # Иначе игрок в комнате game_код
+        role = "player"
+        room_id = f"game_{code}"
+    
+    token = jwt.encode(
+        {"role": role, "room_id": room_id},
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM
+    )
+    
+    print(f"🔐 Auth: code={code}, role={role}, room_id={room_id}")
+    
+    return AuthResponse(token=token, role=role, room_id=room_id)
